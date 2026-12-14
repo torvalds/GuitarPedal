@@ -438,10 +438,15 @@ function bindMidiChannel() {
             opt.textContent = name;
             sel.appendChild(opt);
         });
-        sel.addEventListener('change', () => {
+        // The menu outlives the cards, so take off the listener that
+        // drives the previous schema's control before adding this one.
+        if (sel.onPick)
+            sel.removeEventListener('change', sel.onPick);
+        sel.onPick = () => {
             el.value = sel.value;
             el.dispatchEvent(new Event('change'));
-        });
+        };
+        sel.addEventListener('change', sel.onPick);
     }
 
     el.addEventListener('change', () => setTransmitChannel(parseInt(el.value)));
