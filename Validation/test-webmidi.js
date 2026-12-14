@@ -199,7 +199,7 @@ const WANT = ['handleIdentity', 'populateScenePicker', 'updateSceneLabels',
               'potToValue', 'valueToPot', 'clampToNeighbours', 'pileAt',
               'uiPref', 'setUiPref',
               'controlDef', 'actionsFor', 'hwName',
-              'awaitSchemaHash', 'BUILT_IN_SCHEMA_HASH'];
+              'awaitSchemaHash', 'BUILT_IN_SCHEMA_HASH', 'applySchema'];
 
 //
 // ble-midi.js is evaluated in the same scope, so its codec comes out
@@ -1122,6 +1122,43 @@ check('BLE MIDI: a packet whose header has bit 6 set is refused',
     sent.length = 0;
     app.handleSysex(asSysex(0x02, schemaJson));
     check('and refusing to write still puts the schema on screen', applied());
+
+    app.tap(null);
+}
+
+//
+// The settings dialog's channel menu is in index.html and outlives the
+// cards, which are rebuilt every time a schema is applied.  One pick has
+// to stay one write however many times that has happened.
+//
+{
+    const sent = [];
+    const menu = document.getElementById('midi-channel-select');
+
+    app.tap((m) => sent.push(Array.from(m)));
+    app.applySchema(JSON.parse(JSON.stringify(schema)));
+    app.applySchema(JSON.parse(JSON.stringify(schema)));
+
+    sent.length = 0;
+    menu.value = 3;
+    menu.dispatchEvent(new Event('change'));
+
+    const writes = sent.filter((m) => m[2] === 0x03);
+    check('one pick in the channel dialog is one write',
+          writes.length === 1, `${writes.length} writes`);
+
+    // ...and it has to be the current pedal's effect that is written
+    const moved = JSON.parse(JSON.stringify(schema));
+    moved.find((e) => e.roles && e.roles.CHANNEL !== undefined).id = 99;
+    app.applySchema(moved);
+
+    sent.length = 0;
+    menu.value = 3;
+    menu.dispatchEvent(new Event('change'));
+
+    const ids = sent.filter((m) => m[2] === 0x03).map((m) => m[3]);
+    check('and it goes to the effect of the schema on screen',
+          ids.length === 1 && ids[0] === 99, `effect ids ${ids.join()}`);
 
     app.tap(null);
 }
