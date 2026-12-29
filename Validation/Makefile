@@ -289,6 +289,7 @@ check: test-midi-cin test-link test-uartrx bench/bench bench/coeff bench/gen/mid
 	./effectmap.py
 	./pots.py
 	./check-effect-ids.py
+	./check-effect-meta.py
 ifeq ($(NODE),)
 	@echo "test-webmidi: SKIPPED - no node in PATH"
 else
@@ -305,5 +306,5 @@ else
 endif
 
 .PHONY: bench check check-analog check-analysis check-bench check-biquad
-.PHONY: check-boot check-effects check-hw check-hwtone check-loop
+.PHONY: check-boot check-effects check-effect-meta check-hw check-hwtone check-loop
 .PHONY: check-midi check-reboot check-split
